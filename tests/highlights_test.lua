@@ -408,6 +408,27 @@ test("non-Reader books and clippings without files keep legacy export", function
     eq(#http_calls, 2)
 end)
 
+test("ebook files export as books, other documents as articles", function()
+    local reader = newReader()
+    local cases = {
+        {"/books/book.epub", "books"},
+        {"/books/Scan.PDF", "books"},
+        {"/books/novel.azw3", "books"},
+        {"/books/comic.cbz", "books"},
+        {"/notes/page.html", "articles"},
+        {"/notes/plain.txt", "articles"},
+        {false, "articles"},
+    }
+    for _, case in ipairs(cases) do
+        local notes = book({"Passage"})
+        notes.file = case[1] or nil
+        replies = {{ code = 200, body = {} }}
+        assert(reader:createHighlights(notes))
+        eq(http_calls[#http_calls].body.highlights[1].category, case[2])
+    end
+    eq(#http_calls, #cases)
+end)
+
 test("books without stored metadata fall back to the parsed author", function()
     local reader = newReader()
     for _, file in ipairs({"/books/book.epub", false}) do

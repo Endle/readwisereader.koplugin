@@ -74,9 +74,26 @@ local function bookPassages(booknotes)
     return passages, skipped
 end
 
+-- Ebook formats KOReader opens. Their highlights belong under Books in Readwise;
+-- anything else (downloaded Reader HTML, text files, clippings without a file)
+-- keeps the Articles category.
+local BOOK_EXTENSIONS = {
+    epub = true, pdf = true, mobi = true, azw = true, azw3 = true, kfx = true,
+    fb2 = true, djvu = true, cbz = true,
+}
+
+local function categoryFor(file)
+    local extension = type(file) == "string" and file:match("%.(%w+)$")
+    if extension and BOOK_EXTENSIONS[extension:lower()] then
+        return "books"
+    end
+    return "articles"
+end
+
 -- The Readwise highlights API, for everything that is not a Reader article and
 -- for passages Reader rejects. metadata holds the stored author and source URL.
 local function exportViaHighlightsApi(api, booknotes, metadata)
+    local category = categoryFor(booknotes.file)
     local highlights = {}
     local correct_author = metadata.author
     local source_url = metadata.source_url
@@ -97,7 +114,7 @@ local function exportViaHighlightsApi(api, booknotes, metadata)
                 author = correct_author,
                 source_url = source_url,
                 source_type = "koreader",
-                category = "articles",
+                category = category,
                 note = clipping.note,
                 location = clipping.page,
                 location_type = "order",
